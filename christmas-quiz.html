@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Christmas Quiz</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--bg:#0f2a1d;--card:#b3262d;--card2:#8a1c22;--gold:#f6d365;--ok:#2e9e5b;--tx:#fff8e7;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#1b4d34,var(--bg));color:var(--tx);font-family:Georgia,'Times New Roman',serif;min-height:100vh;padding:16px}
+h1{text-align:center;margin:4px 0 12px;color:var(--gold);font-size:clamp(24px,5vw,40px)}
+.bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+.team{background:#0008;border:1px solid var(--gold);border-radius:10px;padding:6px 12px;text-align:center;min-width:110px}
+.team input{background:none;border:0;color:var(--tx);text-align:center;width:100px;font:inherit}.team b{display:block;font-size:22px;color:var(--gold)}
+button{font:inherit;cursor:pointer}.tool{background:none;border:1px solid var(--gold);color:var(--gold);border-radius:8px;padding:6px 12px}
+.board{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:1000px;margin:0 auto;overflow-x:auto}
+.cat{background:var(--card2);border-radius:8px;padding:10px 4px;text-align:center;font-weight:bold;font-size:clamp(11px,2vw,16px);display:flex;align-items:center;justify-content:center;min-height:56px}
+.cell{background:var(--card);border:2px solid var(--gold);border-radius:8px;color:var(--gold);font-size:clamp(18px,4vw,34px);font-weight:bold;padding:clamp(14px,3vw,28px) 0;box-shadow:0 3px 0 #0006}
+.cell:hover{filter:brightness(1.15)}.cell.done{visibility:hidden}
+.ov{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}.ov.on{display:flex}
+.box{background:#133a28;border:3px solid var(--gold);border-radius:16px;max-width:640px;width:100%;max-height:100%;overflow:auto;padding:20px}
+.box h2{margin:0 0 6px;color:var(--gold);font-size:16px}.box p{font-size:clamp(18px,3.5vw,26px);margin:8px 0 14px}
+.opt{display:block;width:100%;text-align:left;background:#0006;color:var(--tx);border:2px solid #fff4;border-radius:10px;padding:10px 14px;margin:6px 0;font-size:18px}
+.opt.right{background:var(--ok);border-color:#fff;font-weight:bold}.opt.wrong{opacity:.45}
+.score{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.score span{font-size:14px;align-self:center}
+.score button{background:#0006;color:var(--tx);border:1px solid #fff6;border-radius:8px;padding:6px 10px}
+.fact{margin-top:8px;font-style:italic;color:var(--gold)}
+.list li{margin:10px 0}.list .ans{color:#7be3a2;font-weight:bold}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:1}
+</style></head><body>
+<canvas class="snow" id="snow"></canvas>
+<h1>🎄 Christmas &amp; New Year Quiz 🎄</h1>
+<div class="bar" id="teams"></div>
+<div class="bar"><button class="tool" id="all">📋 All questions &amp; answers</button><button class="tool" id="reset">↺ New game</button></div>
+<div class="board" id="board"></div>
+<div class="ov" id="ov"><div class="box" id="box"></div></div>
+<script>
+const D=[
+["Around the World",[
+["In Spain, what is the famous Christmas lottery called?",["El Gordo","La Bonita","El Grande","La Suerte"],0],
+["How do Italians say “Christmas”?",["Natale","Navidad","Noël","Weihnachten"],0],
+["Which horned creature accompanies St. Nicholas in Austrian folklore?",["Krampus","Gryla","Troll","Leprechaun"],0],
+["Which country mostly celebrates Christmas on January 7?",["Russia","Poland","Italy","Brazil"],0,"Orthodox churches use the Julian calendar."],
+["How many Yule Lads visit Icelandic children before Christmas?",["13","7","12","9"],0,"One arrives each night, starting on December 12."]]],
+["Santa & Co.",[
+["What is Santa Claus called in French?",["Père Noël","Papá Noel","Babbo Natale","Julemand"],0],
+["Which of Santa’s reindeer has a glowing red nose?",["Rudolph","Dasher","Blitzen","Comet"],0],
+["What is the name of Ded Moroz’s granddaughter?",["Snegurochka","Matryoshka","Babushka","Zoya"],0],
+["Santa Claus is based on which saint?",["Saint Nicholas","Saint George","Saint Patrick","Saint Valentine"],0],
+["Who delivers gifts to Italian children on January 6?",["La Befana","La Strega","La Nonna","La Luna"],0,"A kindly witch who flies on a broom."]]],
+["Food & Drink",[
+["Which creamy drink is made with milk, eggs and often rum?",["Eggnog","Milkshake","Lassi","Horchata"],0],
+["What is a British Christmas pudding traditionally set on fire with?",["Brandy","Water","Vinegar","Honey"],0],
+["Panettone, the festive sweet bread, comes from which country?",["Italy","France","Greece","Norway"],0],
+["What is mulled wine called in Germany?",["Glühwein","Weißbier","Schnaps","Sekt"],0],
+["How many dishes are traditionally served at Polish Wigilia supper?",["12","5","7","9"],0,"One for each apostle."]]],
+["Traditions",[
+["What do people traditionally kiss under at Christmas?",["Mistletoe","Holly","A fir tree","An angel"],0],
+["The modern Christmas tree tradition spread from which country?",["Germany","Egypt","Canada","India"],0],
+["In Poland, an extra place is set at the table for whom?",["An unexpected guest","A pet","Santa","A neighbour’s child"],0],
+["What is Caga Tió, from Catalonia?",["A log that “delivers” gifts","A Christmas soup","A winter dance","A paper lantern"],0,"Children beat it with sticks and sing to it."],
+["Which country sends a giant tree to London’s Trafalgar Square every year?",["Norway","Sweden","Finland","Ireland"],0,"A thank-you for Britain’s help in WWII."]]],
+["New Year",[
+["Which song is sung at midnight on New Year’s Eve in English-speaking countries?",["Auld Lang Syne","Jingle Bells","Silent Night","Let It Snow"],0],
+["Where does the famous New Year’s Eve ball drop take place?",["Times Square","Piccadilly Circus","Red Square","Sydney Harbour"],0],
+["In Spain, how many grapes do people eat at midnight?",["12","7","3","24"],0,"One for each chime of the clock."],
+["What is the Scottish New Year celebration called?",["Hogmanay","Beltane","Samhain","Burns Night"],0],
+["What do Danes throw at friends’ doors for good luck?",["Old plates","Flowers","Coins","Snowballs"],0,"The more broken dishes, the more friends you have."]]]
+];
+// shuffle options once, remember the correct index
+const Q=D.map(([c,qs])=>[c,qs.map(([q,o,a,f])=>{const r=o[a],s=[...o].sort(()=>Math.random()-.5);return{q,o:s,a:s.indexOf(r),f}})]);
+let teams,used,cur,pts;
+const $=id=>document.getElementById(id);
+function init(){teams=[["Team 1",0],["Team 2",0],["Team 3",0]];used={};renderTeams();renderBoard()}
+function renderTeams(){$('teams').innerHTML=teams.map((t,i)=>`<div class="team"><input value="${t[0]}" onchange="teams[${i}][0]=this.value"><b>${t[1]}</b></div>`).join('')}
+function renderBoard(){let h=Q.map(c=>`<div class="cat">${c[0]}</div>`).join('');
+for(let r=0;r<5;r++)for(let c=0;c<5;c++)h+=`<button class="cell ${used[c+'-'+r]?'done':''}" onclick="openQ(${c},${r})">${(r+1)*100}</button>`;$('board').innerHTML=h}
+function openQ(c,r){used[c+'-'+r]=1;cur=Q[c][1][r];pts=(r+1)*100;
+$('box').innerHTML=`<h2>${Q[c][0]} · ${pts}</h2><p>${cur.q}</p>`+cur.o.map((o,i)=>`<button class="opt" onclick="reveal()" data-i="${i}">${'ABCD'[i]}. ${o}</button>`).join('')+`<div id="after"></div>`;
+$('ov').classList.add('on')}
+function reveal(){document.querySelectorAll('.opt').forEach(b=>b.classList.add(+b.dataset.i===cur.a?'right':'wrong'));
+$('after').innerHTML=(cur.f?`<div class="fact">💡 ${cur.f}</div>`:'')+`<div class="score">`+teams.map((t,i)=>`<span>${t[0]}</span><button onclick="add(${i},1)">+${pts}</button><button onclick="add(${i},-1)">−${pts}</button>`).join('')+`</div><p style="text-align:right;margin:10px 0 0"><button class="tool" onclick="closeQ()">Close ✕</button></p>`}
+function add(i,s){teams[i][1]+=s*pts;renderTeams();event.target.disabled=true}
+function closeQ(){$('ov').classList.remove('on');renderBoard()}
+$('all').onclick=()=>{$('box').innerHTML=`<h2>All questions &amp; answers</h2><ol class="list">`+Q.flatMap(c=>c[1].map(q=>`<li>${q.q}<br>`+q.o.map((o,i)=>i===q.a?`<span class="ans">✔ ${o}</span>`:o).join(' · ')+`</li>`)).join('')+`</ol><p style="text-align:right"><button class="tool" onclick="$('ov').classList.remove('on')">Close ✕</button></p>`;$('ov').classList.add('on')};
+$('reset').onclick=init;
+init();
+// snow
+const cv=$('snow'),x=cv.getContext('2d');let W,H;const fl=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),r:Math.random()*2+1,s:Math.random()*.6+.3}));
+function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight}rs();addEventListener('resize',rs);
+(function f(){x.clearRect(0,0,W,H);x.fillStyle='#fff9';fl.forEach(p=>{p.y+=p.s/400;if(p.y>1)p.y=0;x.beginPath();x.arc(p.x*W+Math.sin(p.y*20)*8,p.y*H,p.r,0,7);x.fill()});requestAnimationFrame(f)})();
+</script></body></html>
